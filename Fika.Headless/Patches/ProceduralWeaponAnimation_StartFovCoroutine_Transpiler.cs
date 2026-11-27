@@ -24,3 +24,18 @@ public class ProceduralWeaponAnimation_StartFovCoroutine_Transpiler : ModulePatc
         return false;
     }
 }
+
+public class Player_ShouldQueueLocalSceneFovPlayer_Patch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return typeof(Player).GetMethod(nameof(Player.ShouldQueueLocalSceneFovPlayer));
+    }
+
+    [PatchPrefix]
+    public static bool Prefix(ref bool __result)
+    {
+        __result = false;
+        return false;
+    }
+}
