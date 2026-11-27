@@ -1,4 +1,5 @@
-﻿using SPTushonka.Reflection.Patching;
+﻿using RenderStackStructure.DLSS;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 
 namespace Fika.Headless.Patches.DLSS;
@@ -9,7 +10,7 @@ public class DLSSPatch2 : ModulePatch
     // Token: 0x0600000E RID: 14 RVA: 0x00002288 File Offset: 0x00000488
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(DLSSWrapper).GetMethod("IsDLSSLibraryLoaded");
+        return typeof(Dlss).GetMethod(nameof(Dlss.IsSupported));
     }
 
     // Token: 0x0600000F RID: 15 RVA: 0x000022B0 File Offset: 0x000004B0

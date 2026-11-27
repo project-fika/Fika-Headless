@@ -2,6 +2,7 @@
 using EFT;
 using EFT.Settings;
 using EFT.Settings.Graphics;
+using RenderStackStructure.DLSS;
 using SPTushonka.Reflection.Patching;
 using System.Reflection;
 using System.Threading.Tasks;

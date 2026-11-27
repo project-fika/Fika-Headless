@@ -57,11 +57,11 @@ public class CameraNuker : ModulePatch
 
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(CameraManager).GetMethod(nameof(CameraManager.InitCamera));
+        return typeof(CameraManagerRs).GetMethod(nameof(CameraManagerRs.InitCamera));
     }
 
     [PatchPostfix]
-    public static void Postfix(CameraManager __instance)
+    public static void Postfix(CameraManagerRs __instance)
     {
         var components = __instance.Camera.GetComponents(Il2CppInterop.Runtime.Il2CppType.Of<MonoBehaviour>());
 
