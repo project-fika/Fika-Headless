@@ -189,7 +189,6 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
         game.GameDateTime = gameTime;
         game._localRaidSettings = localRaidSettings;
         game.DoWeatherThings(timeAndWeather.IsRandomTime, timeAndWeather.IsRandomWeather);
-        WorldInteractiveObject.InteractionShouldBeConfirmed = false;
 
         float hearingDistance = FikaGlobals.VOIPHandler.PushToTalkSettings.HearingDistance;
         game._voipDistance = (hearingDistance * hearingDistance) + 9;

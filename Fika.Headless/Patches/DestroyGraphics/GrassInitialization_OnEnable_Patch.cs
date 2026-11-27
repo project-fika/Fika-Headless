@@ -14,8 +14,7 @@ public class LaserBeam_Awake_Patch : ModulePatch
     [PatchPrefix]
     public static bool Prefix(LaserBeam __instance)
     {
-        __instance._pointMesh = new Mesh();
-        __instance._beamMesh = new Mesh();
+        __instance.enabled = false;
         Object.Destroy(__instance);
         return false;
     }

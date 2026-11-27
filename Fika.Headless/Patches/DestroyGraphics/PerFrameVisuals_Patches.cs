@@ -61,20 +61,6 @@ internal class CullingGridContentSwitcher_Update_Patch : ModulePatch
     }
 }
 
-internal class CullingGridContentSwitcher_LateUpdate_Patch : ModulePatch
-{
-    protected override MethodBase GetTargetMethod()
-    {
-        return typeof(CullingGridContentSwitcher).GetMethod(nameof(CullingGridContentSwitcher.UpdateStaticObjectsSwitchQueue));
-    }
-
-    [PatchPrefix]
-    public static bool Prefix()
-    {
-        return false;
-    }
-}
-
 internal class ScreenDistanceSwitcher_Update_Patch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
