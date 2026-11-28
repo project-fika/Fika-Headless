@@ -127,6 +127,7 @@ public sealed class FikaHeadlessPlugin : BasePlugin
 
         CleanupLogFiles();
         FikaBackendUtils.IsHeadless = true;
+        PlayerPrefs.SetInt("seasons_intro_shown", 1);
     }
 
     private void TrySetConsoleTitle()
