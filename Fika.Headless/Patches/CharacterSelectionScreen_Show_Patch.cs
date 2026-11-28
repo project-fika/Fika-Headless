@@ -22,8 +22,8 @@ public class CharacterSelectionScreen_Show_Patch : ModulePatch
             return;
         }
 
-        Logger.LogInfo("Selecting the PVE profile");
-        // Submitting closes the screen, which must wait until Show has returned
-        MainThread.Post(() => controller.Submit(EGameMode.Pve, profileData));
+        var selected = controller._completion.TrySetResult(
+            new CharacterSelectionScreen.CharacterSelectionResult(EGameMode.Pve, profileData, false));
+        Logger.LogInfo(selected ? "Selected the PVE profile" : "The PVE profile was not accepted, the selection already ended");
     }
 }
