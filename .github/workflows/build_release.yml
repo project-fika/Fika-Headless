@@ -19,22 +19,43 @@ jobs:
   build-and-release:
     runs-on: ubuntu-latest
 
+    env:
+      GameDir: ${{ github.workspace }}/GameRefs
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout references
+        uses: actions/checkout@v4
+        with:
+          repository: project-fika/References
+          ref: '48982'
+          path: GameRefs
+          token: ${{ secrets.REFERENCES_TOKEN }}
+
+      - name: Checkout Fika-Plugin
+        uses: actions/checkout@v4
+        with:
+          repository: project-fika/Fika-Plugin
+          ref: dev-5.0
+          path: Fika-Plugin
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
           cache: true
           cache-dependency-path: 'Fika.Headless/packages.lock.json'
+
+      - name: Build Fika.Core
+        run: dotnet build Fika-Plugin/Fika.Core/Fika.Core.csproj --configuration Release
 
       - name: Restore dependencies
         run: dotnet restore Fika-Headless.slnx
 
       - name: Build the project
-        run: dotnet build Fika.Headless/Fika.Headless.csproj --configuration ${{ inputs.build_type }} --no-restore --output output/
+        run: dotnet build Fika.Headless/Fika.Headless.csproj --configuration ${{ inputs.build_type }} --no-restore --output output/ -p:FikaPlugins=${{ github.workspace }}/Fika-Plugin/Fika.Core/bin/Release
 
       - name: Copy loose files
         run: |
