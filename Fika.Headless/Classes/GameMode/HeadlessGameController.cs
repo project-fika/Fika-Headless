@@ -41,48 +41,10 @@ internal class HeadlessGameController : HostGameController
         /*ExfiltrationPoint[] exfilPoints = exfilController.EligiblePoints(string.Empty);
         SecretExfiltrationPoint[] secretExfilPoints = [.. exfilController.SecretEligiblePoints(), .. exfilController.GetScavSecretExits()];*/
 
-        if (TransitController.Exist(out FikaHeadlessTransitController transitController))
+        if (_gameWorld.TransitController is FikaHeadlessTransitController transitController)
         {
             transitController.Init();
-            foreach (var activePlayer in CoopHandler.HumanPlayers)
-            {
-                var initEvent = new TransitInitEvent
-                {
-                    PlayerRaidId = activePlayer.RaidId,
-                    Points = ActiveTransitPoints(transitController),
-                    CompletedQuestRequirementMetByPointId = CompletedQuestRequirements(activePlayer),
-                    TransitionCount = (ushort)transitController.LocalRaidSettings.transition.transitionCount,
-                    EventPlayer = transitController.IsEvent
-                };
-
-                var writer = NetworkUtils.EventDataWriter;
-                writer.Reset();
-                initEvent.Serialize(ref writer);
-                writer.Flush();
-
-                var syncPacket = new SyncEventPacket
-                {
-                    Type = 0,
-                    Data = new byte[writer.BytesWritten]
-                };
-                Array.Copy(writer.Buffer, syncPacket.Data, writer.BytesWritten);
-                _server.SendData(ref syncPacket, DeliveryMethod.ReliableOrdered);
-
-                var updateEvent = new TransitUpdateEvent
-                {
-                    PlayerRaidId = activePlayer.RaidId,
-                    EventOnly = transitController.IsEvent,
-                    Points = ActiveTransitPoints(transitController)
-                };
-
-                writer.Reset();
-                updateEvent.Serialize(ref writer);
-                writer.Flush();
-
-                syncPacket.Type = 1;
-                Array.Copy(writer.Buffer, syncPacket.Data, writer.BytesWritten);
-                _server.SendData(ref syncPacket, DeliveryMethod.ReliableOrdered);
-            }
+            SendTransitPoints(CoopHandler.HumanPlayers);
         }
 
         if (Location.EventTrapsData != null)
@@ -171,27 +133,19 @@ internal class HeadlessGameController : HostGameController
         }
     }
 
-    private Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<LocationSettings.Location.TransitParameters> TransitParameters()
+    protected override bool TryGetTransitSyncData(out EFT.TransitController transitController, out int transitionCount, out bool isEvent)
     {
-        return Location.transitParameters ?? new(0);
-    }
-
-    private Il2CppSystem.Collections.Generic.Dictionary<int, LocationSettings.Location.TransitParameters> ActiveTransitPoints(EFT.TransitController transitController)
-    {
-        return TransitParameters().Where(x => x.active && transitController.pointsById.ContainsKey(x.id)).ToDictionary(k => k.id).ToIl2CppDictionary();
-    }
-
-    private Il2CppSystem.Collections.Generic.Dictionary<int, bool> CompletedQuestRequirements(Player player)
-    {
-        var result = new Il2CppSystem.Collections.Generic.Dictionary<int, bool>();
-        foreach (var parameters in TransitParameters())
+        if (_gameWorld.TransitController is FikaHeadlessTransitController headlessTransitController)
         {
-            if (parameters.active && !string.IsNullOrEmpty(parameters.completedQuestId))
-            {
-                result[parameters.id] = new TransitCompletedQuestRequirement(parameters.completedQuestId).Met(player);
-            }
+            transitController = headlessTransitController;
+            transitionCount = headlessTransitController.LocalRaidSettings.transition.transitionCount;
+            isEvent = headlessTransitController.IsEvent;
+            return true;
         }
 
-        return result;
+        transitController = null;
+        transitionCount = 0;
+        isEvent = false;
+        return false;
     }
 }
