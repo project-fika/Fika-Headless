@@ -22,16 +22,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Reference Include="$(BepInExCore)/BepInEx.Core.dll" Private="false" />
-		<Reference Include="$(BepInExCore)/BepInEx.Unity.IL2CPP.dll" Private="false" />
-		<Reference Include="$(BepInExCore)/BepInEx.Unity.Common.dll" Private="false" />
-		<Reference Include="$(BepInExCore)/0Harmony.dll" Private="false" />
-		<Reference Include="$(BepInExCore)/SemanticVersioning.dll" Private="false" />
-		<Reference Include="$(BepInExCore)/Il2CppInterop.Common.dll" Private="false" />
-		<Reference Include="$(BepInExCore)/Il2CppInterop.Runtime.dll" Private="false" />
-		<Reference Include="$(BepInExCore)/Il2CppInterop.HarmonySupport.dll" Private="false" />
-		<Reference Include="$(Interop)/*.dll" Exclude="$(Interop)/__Generated.dll" Private="false" />
-		<Reference Include="$(SptPlugins)/SPTushonka.*.dll" Private="false" />
+		<PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" PrivateAssets="all" />
+		<PackageReference Include="EscapeFromTushonka.GameLibs" Version="1.3.5.1-*" PrivateAssets="all" />
+		<PackageReference Include="SPTushonka.Modules" Version="5.0.0-pre.*" IncludeAssets="compile" PrivateAssets="all" />
 		<Reference Include="$(FikaPlugins)/Fika.Core.dll" Private="false" />
 	</ItemGroup>
 

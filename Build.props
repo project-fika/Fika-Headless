@@ -14,12 +14,4 @@
 		<Compile Include="../Properties/AssemblyInfo.cs" />
 	</ItemGroup>
 
-	<PropertyGroup>
-		<GameDir Condition="'$(GameDir)' == ''">D:/SPT-5.0.0/DEV</GameDir>
-		<BepInExCore>$(GameDir)/BepInEx/core</BepInExCore>
-		<Interop>$(GameDir)/BepInEx/interop</Interop>
-		<SptPlugins>$(GameDir)/BepInEx/plugins/sptushonka</SptPlugins>
-		<FikaPlugins>$(GameDir)/BepInEx/plugins/Fika</FikaPlugins>
-	</PropertyGroup>
-
 </Project>
