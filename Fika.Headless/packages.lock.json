@@ -12,11 +12,26 @@
           "HarmonyX": "2.7.0"
         }
       },
+      "EscapeFromTushonka.GameLibs": {
+        "type": "Direct",
+        "requested": "[0.16.9.5-*, )",
+        "resolved": "0.16.9.5-40743.2",
+        "contentHash": "qPBnRjNqbBTLnbJxZtN1Ngeaff9NkLBXgg2y3ndE6GqpDWIqxxj1C5XTGZDo/ZSx12gmHlaWOWN6tpVhCh1rVA==",
+        "dependencies": {
+          "UnityEngine.Modules": "[2022.3.43]"
+        }
+      },
+      "SPTushonka.Modules": {
+        "type": "Direct",
+        "requested": "[4.1.*, )",
+        "resolved": "4.1.6",
+        "contentHash": "vo+pSw29oqB3v4DSo/EidgCZZMhHutg/ZSTZlpC1qwoLAQKOAdCn8CKFVFeWhtb72vYwdve1mONyhXM7TcTiSQ=="
+      },
       "UnityEngine.Modules": {
         "type": "Direct",
-        "requested": "[2019.4.39, )",
-        "resolved": "2019.4.39",
-        "contentHash": "jQoF18d2iKP1TlS6ZfmaAjK6w2HXGiwYcKxkoM4X4DJw+soXgUldL2ehDHp8ApQG9AnG2I0cWqXwZ0Rw+R9gYw=="
+        "requested": "[2022.3.43, )",
+        "resolved": "2022.3.43",
+        "contentHash": "O5ecnt8NqsoQ4gFbFETgTQX4J2x+iHz6UtBT4hgFe1YkDRJUXI8dspE3VRcy749mP9IkYNpjUcXmn4Y1w9tcXg=="
       },
       "BepInEx.BaseLib": {
         "type": "Transitive",
