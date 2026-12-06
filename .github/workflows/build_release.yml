@@ -19,20 +19,9 @@ jobs:
   build-and-release:
     runs-on: ubuntu-latest
 
-    env:
-      GameDir: ${{ github.workspace }}/GameRefs
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Checkout references
-        uses: actions/checkout@v4
-        with:
-          repository: project-fika/References
-          ref: '48982'
-          path: GameRefs
-          token: ${{ secrets.REFERENCES_TOKEN }}
 
       - name: Checkout Fika-Plugin
         uses: actions/checkout@v4
@@ -45,8 +34,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-          cache: true
-          cache-dependency-path: 'Fika.Headless/packages.lock.json'
 
       - name: Build Fika.Core
         run: dotnet build Fika-Plugin/Fika.Core/Fika.Core.csproj --configuration Release
