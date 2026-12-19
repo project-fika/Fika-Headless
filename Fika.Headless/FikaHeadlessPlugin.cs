@@ -15,7 +15,6 @@ using Fika.Core.Networking;
 using Fika.Core.Networking.Http;
 using Fika.Core.Networking.Models.Headless;
 using Fika.Core.Networking.Packets.Communication;
-
 #if DEBUG
 using Fika.Core.Networking.Websocket.Headless;
 #endif
@@ -46,7 +45,7 @@ namespace Fika.Headless;
 [BepInDependency("com.SPT.custom", BepInDependency.DependencyFlags.HardDependency)]
 public sealed class FikaHeadlessPlugin : BaseUnityPlugin
 {
-    public const string HeadlessVersion = "1.5.3";
+    public const string HeadlessVersion = "1.5.4";
 
     public static FikaHeadlessPlugin Instance { get; private set; }
     public static ManualLogSource FikaHeadlessLogger;
@@ -64,12 +63,15 @@ public sealed class FikaHeadlessPlugin : BaseUnityPlugin
     private HeadlessWebSocket _fikaHeadlessWebSocket;
     private float _gcCounter;
     private float _gcPoint;
+    private bool _wasInRaid;
+    private AsyncOperation _unloadOperation;
     private bool _invalidPluginsFound;
     private int _restartAfterAmountOfRaids;
     private bool _hasVerified;
 
     public static ConfigEntry<int> UpdateRate { get; private set; }
     public static ConfigEntry<int> RAMCleanInterval { get; private set; }
+    public static ConfigEntry<bool> ExperimentalRAM { get; private set; }
     public static ConfigEntry<bool> ShouldBotsSleep { get; private set; }
     public static ConfigEntry<bool> ShouldDestroyGraphics { get; private set; }
     public static ConfigEntry<bool> DestroyRenderersOnSceneLoad { get; private set; }
@@ -92,7 +94,7 @@ public sealed class FikaHeadlessPlugin : BaseUnityPlugin
     }
 #endif
 
-    protected void Awake()
+    private void Awake()
     {
         Instance = this;
         _gcCounter = 0;
@@ -127,6 +129,20 @@ public sealed class FikaHeadlessPlugin : BaseUnityPlugin
 
         CleanupLogFiles();
         FikaBackendUtils.IsHeadless = true;
+        if (ExperimentalRAM.Value)
+        {
+            ToggleGC();
+        }
+    }
+
+    private void ToggleGC()
+    {
+        GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
+
+        if (GarbageCollector.isIncremental)
+        {
+            GarbageCollector.incrementalTimeSliceNanoseconds = 3_000_000;
+        }
     }
 
     private void TrySetConsoleTitle()
@@ -142,22 +158,41 @@ public sealed class FikaHeadlessPlugin : BaseUnityPlugin
         }
     }
 
-    protected void Update()
+    private void Update()
     {
-        _gcCounter += Time.unscaledDeltaTime;
-        if (_gcCounter > _gcPoint)
+        if (!ExperimentalRAM.Value)
         {
-            _gcCounter -= _gcPoint;
-            if (FikaGlobals.IsInRaid)
+            return;
+        }
+
+        var isInRaid = FikaGlobals.IsInRaid;
+
+        if (_unloadOperation?.isDone == true)
+        {
+            _unloadOperation = null;
+            InGameMemoryManagement.Collect(2, GCCollectionMode.Forced, true, true, true);
+        }
+
+        if (_wasInRaid && !isInRaid && !FikaBackendUtils.IsTransit && _unloadOperation == null)
+        {
+            _unloadOperation = Resources.UnloadUnusedAssets();
+        }
+
+        _wasInRaid = isInRaid;
+
+        if (!isInRaid)
+        {
+            return;
+        }
+
+        _gcCounter += Time.unscaledDeltaTime;
+        if (_gcCounter >= _gcPoint)
+        {
+            _gcCounter = 0f;
+
+            if (GarbageCollector.isIncremental)
             {
-                GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
-                GarbageCollector.CollectIncremental(1000000);
-                GarbageCollector.GCMode = GarbageCollector.Mode.Disabled;
-            }
-            else if (!FikaBackendUtils.IsTransit)
-            {
-                Resources.UnloadUnusedAssets().Await();
-                InGameMemoryManagement.Collect(2, GCCollectionMode.Forced, true, true, true);
+                GarbageCollector.CollectIncremental(3_000_000);
             }
         }
     }
@@ -280,6 +315,9 @@ public sealed class FikaHeadlessPlugin : BaseUnityPlugin
         RAMCleanInterval = Config.Bind("Headless", "RAM Clean Interval", 15,
             new ConfigDescription("How often in minutes the RAM cleaner should run outside of raids",
             new AcceptableValueRange<int>(2, 30)));
+
+        ExperimentalRAM = Config.Bind("Headless", "Experimental RAM Management", false,
+            new ConfigDescription("If a custom, experimental RAM management should run"));
 
         ShouldBotsSleep = Config.Bind("Headless", "Bot sleeping", false,
             new ConfigDescription("Should the headless host allow bots to sleep? (BSG bot sleeping logic)"));
