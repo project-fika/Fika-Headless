@@ -59,6 +59,7 @@ jobs:
           tag_name: "v${{ inputs.release_version }}"
           name: "Fika Headless ${{ inputs.release_version }}"
           draft: true
+          target_commitish: ${{ github.sha }}
           files: |
             Fika Headless ${{ inputs.release_version }}.zip
         env:
