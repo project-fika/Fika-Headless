@@ -152,15 +152,9 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
         game._logger = Logger.CreateLogSource(nameof(HeadlessGame));
         game.GameWorld = gameWorld;
 
-        var gameTime = backendDateTime;
+        var gameTime = FikaBackendUtils.GetRaidDateTime(backendDateTime, timeAndWeather);
         if (timeAndWeather.HourOfDay != -1)
         {
-            game._logger.LogInfo($"Using custom time, hour of day: {timeAndWeather.HourOfDay}");
-            var currentTime = backendDateTime.StatedGameDateTime;
-            DateTime newTime = new(currentTime.Year, currentTime.Month, currentTime.Day, timeAndWeather.HourOfDay,
-                currentTime.Minute, currentTime.Second, currentTime.Millisecond);
-            gameTime = new(backendDateTime.StatedRealDateTime, newTime.ToIl2Cpp(), backendDateTime.TimeFactor);
-            gameTime.Reset(newTime.ToIl2Cpp());
             dateTime = EDateTime.CURR;
         }
 
@@ -198,13 +192,6 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
         if (game.GameController.IsServer)
         {
             gameWorld.World.RegisterNetworkInteractionObjects();
-        }
-
-        if (timeAndWeather.TimeFlowType != ETimeFlowType.x1)
-        {
-            var newFlow = timeAndWeather.TimeFlowType.ToTimeFlow();
-            gameWorld.GameDateTime.TimeFactor = newFlow;
-            game._logger.LogInfo($"Using custom time flow: {newFlow}");
         }
 
         if (FikaBackendUtils.CustomRaidSettings.UseCustomWeather && game.GameController.IsServer)
