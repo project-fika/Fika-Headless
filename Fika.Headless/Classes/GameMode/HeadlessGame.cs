@@ -374,16 +374,31 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
 
         StartCoroutine(GameController.CreateStashes().ToIl2Cpp());
 
-        if (GameController.CoopHandler.HumanPlayers.Count > 0)
-        {
-            var player = GameController.CoopHandler.HumanPlayers[0];
-            var cameraTransform = CameraManager.Instance.Camera.transform;
-            cameraTransform.SetParent(player.gameObject.transform, false);
-            cameraTransform.localPosition = new(0f, 1.7f, 0f);
-            cameraTransform.rotation = Quaternion.identity;
-        }
+        StartCoroutine(FollowFirstPlayer().ToIl2Cpp());
 
         StartCoroutine((GameController as HeadlessGameController).SyncTraps().ToIl2Cpp());
+    }
+
+    /// <summary>
+    /// The game measures how far away a sound is from the camera, footsteps too far from it are skipped in <see cref="Player.CheckSurface"/>. <br/>
+    /// The camera is not parented to the player, it would go into the pool together with his body
+    /// </summary>
+    private IEnumerator FollowFirstPlayer()
+    {
+        var cameraTransform = CameraManager.Instance.Camera.transform;
+        cameraTransform.rotation = Quaternion.identity;
+
+        WaitForSeconds waitForSeconds = new(0.5f);
+        while (cameraTransform != null && GameController.CoopHandler != null)
+        {
+            var humanPlayers = GameController.CoopHandler.HumanPlayers;
+            if (humanPlayers.Count > 0 && humanPlayers[0] != null)
+            {
+                cameraTransform.position = humanPlayers[0].Position + new Vector3(0f, 1.7f, 0f);
+            }
+
+            yield return waitForSeconds;
+        }
     }
 
     private Task RunMemoryCleanup()
