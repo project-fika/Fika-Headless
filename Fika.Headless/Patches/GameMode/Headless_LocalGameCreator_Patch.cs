@@ -161,14 +161,17 @@ internal class Headless_LocalGameCreator_Patch : ModulePatch
         LocationSettings.Location location)
     {
         private readonly TarkovApplication _tarkovApplication = tarkovApplication;
-        private readonly Profile _pmcProfile = pmcProfile;
-        private readonly Profile _scavProfile = scavProfile;
+        // The callback made of this object is never collected, so it must not hold on to the profiles
+        private readonly string _pmcProfileId = pmcProfile.Id;
+        private Profile _scavProfile = scavProfile;
         private readonly LocationSettings.Location _location = location;
         public HeadlessGame HeadlessGame;
 
         public void HandleStop(Result<ExitStatus, Il2CppSystem.TimeSpan, ClientMetrics> result)
         {
-            _tarkovApplication.OnGameEnd(_pmcProfile.Id, _scavProfile, _location, result);
+            var profile = _scavProfile;
+            _scavProfile = null;
+            _tarkovApplication.OnGameEnd(_pmcProfileId, profile, _location, result);
         }
 
         public void ReleaseSingleton()

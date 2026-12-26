@@ -680,7 +680,7 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
 
         if (!FikaBackendUtils.IsTransit)
         {
-            PlayerLeftRequest body = new(FikaBackendUtils.Profile.ProfileId);
+            PlayerLeftRequest body = new(BackendSession.Profile.ProfileId); // FikaBackendUtils.Profile would keep this one forever
             FikaRequestHandler.RaidLeave(body);
         }
 

@@ -148,4 +148,79 @@ internal class HeadlessGameController : HostGameController
         isEvent = false;
         return false;
     }
+
+    public override void CleanUp()
+    {
+        base.CleanUp();
+        if (!FikaBackendUtils.IsTransit)
+        {
+            // The menu loads a new session after every raid. Some bots of the old raid always stay referenced somewhere,
+            // and through them the whole old session, so the links between the two are removed here
+            TryRelease(ReleaseBotProfiles);
+            TryRelease(ReleaseTraders);
+            TryRelease(ReleaseMatchmaker);
+        }
+    }
+
+    private void TryRelease(Action release)
+    {
+        try
+        {
+            release();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning($"{release.Method.Name}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Profiles that were requested from the server but never spawned
+    /// </summary>
+    private void ReleaseBotProfiles()
+    {
+        var spawner = _botsController.BotSpawner;
+        if (spawner == null)
+        {
+            return;
+        }
+
+        var botCreator = spawner._botCreator.TryCast<BotCreatorClient>();
+        if (botCreator == null)
+        {
+            return;
+        }
+
+        var profileCreator = botCreator._creatorProfile.TryCast<ABotProfileCreator>();
+        if (profileCreator != null)
+        {
+            profileCreator._simpleProfiles.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Every profile holds the trader settings, and their avatar getter holds the session
+    /// </summary>
+    private void ReleaseTraders()
+    {
+        foreach (var trader in _backendSession.Profile.TradersInfo)
+        {
+            if (trader.Value.Settings != null)
+            {
+                trader.Value.Settings._avatarGetter = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The task bar never lets go of the matchmaker of a menu, and the game does not unsubscribe its handler for this event
+    /// </summary>
+    private void ReleaseMatchmaker()
+    {
+        var matchmaker = MonoBehaviourSingleton<PreloaderUI>.Instance.MenuTaskBar._matchmaker;
+        if (matchmaker != null)
+        {
+            matchmaker.OnInviteInRaidReceivedField = null;
+        }
+    }
 }
