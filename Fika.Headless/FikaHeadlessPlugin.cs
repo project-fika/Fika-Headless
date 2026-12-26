@@ -67,6 +67,7 @@ public sealed class FikaHeadlessPlugin : BasePlugin
 
     public static ConfigEntry<int> UpdateRate { get; private set; }
     public static ConfigEntry<int> RAMCleanInterval { get; private set; }
+    public static ConfigEntry<bool> KeepGCInRaid { get; private set; }
     public static ConfigEntry<bool> ShouldBotsSleep { get; private set; }
     public static ConfigEntry<bool> ShouldDestroyGraphics { get; private set; }
     public static ConfigEntry<bool> DestroyRenderersOnSceneLoad { get; private set; }
@@ -151,9 +152,12 @@ public sealed class FikaHeadlessPlugin : BasePlugin
             _gcCounter -= _gcPoint;
             if (FikaGlobals.IsInRaid)
             {
-                GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
-                GarbageCollector.CollectIncremental(1000000);
-                GarbageCollector.GCMode = GarbageCollector.Mode.Disabled;
+                if (!KeepGCInRaid.Value)
+                {
+                    GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
+                    GarbageCollector.CollectIncremental(1000000);
+                    GarbageCollector.GCMode = GarbageCollector.Mode.Disabled;
+                }
             }
             else if (!FikaBackendUtils.IsTransit)
             {
@@ -249,6 +253,9 @@ public sealed class FikaHeadlessPlugin : BasePlugin
         RAMCleanInterval = Config.Bind("Headless", "RAM Clean Interval", 15,
             new ConfigDescription("How often in minutes the RAM cleaner should run outside of raids",
             new AcceptableValueRange<int>(2, 30)));
+
+        KeepGCInRaid = Config.Bind("Headless", "Keep GC In Raid", true,
+            new ConfigDescription("If the garbage collector should stay on during raids. If it's off, memory grows until the raid ends. Applies from the next raid"));
 
         ShouldBotsSleep = Config.Bind("Headless", "Bot sleeping", false,
             new ConfigDescription("Should the headless host allow bots to sleep? (BSG bot sleeping logic)"));

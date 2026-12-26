@@ -394,7 +394,7 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
         InGameMemoryManagement.Collect(true);
         InGameMemoryManagement.EmptyWorkingSet();
 
-        InGameMemoryManagement.GCEnabled = false;
+        InGameMemoryManagement.GCEnabled = FikaHeadlessPlugin.KeepGCInRaid.Value;
         Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
         InitializeCameraAndUnloadAssets();
 
