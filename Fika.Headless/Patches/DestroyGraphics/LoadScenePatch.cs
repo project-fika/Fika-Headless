@@ -64,6 +64,7 @@ public class SceneModificationHandler : MonoBehaviour
 
     private static readonly Type[] _protectedComponents = [
         typeof(WindowBreaker),
+        typeof(BrokenWindowPieceTemplate), // The pool of window pieces hands out these renderers
         typeof(AmbientLight),
         typeof(AreaLight),
         typeof(HotObject),
