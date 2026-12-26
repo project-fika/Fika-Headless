@@ -7,6 +7,7 @@ using TMPro;
 using System.Collections;
 using System.Reflection;
 using UnityEngine.SceneManagement;
+using CustomLights = RenderStackStructure.Features.CustomLights;
 
 namespace Fika.Headless.Patches.DestroyGraphics;
 
@@ -75,6 +76,18 @@ public class SceneModificationHandler : MonoBehaviour
 
     private void DestroyRenderers(GameObject prefab)
     {
+        // These draw their source mesh through a renderer that is destroyed below, and switch it in OnDisable.
+        // The lights themselves have to stay, LampController uses them
+        foreach (CustomLights.AreaLight light in prefab.GetComponentsInChildren<CustomLights.AreaLight>(true))
+        {
+            light.m_RenderSource = false;
+        }
+
+        foreach (CustomLights.TubeLight light in prefab.GetComponentsInChildren<CustomLights.TubeLight>(true))
+        {
+            light.m_RenderSource = false;
+        }
+
         Renderer[] renderers = prefab.GetComponentsInChildren<Renderer>(true);
         ParticleSystem[] particles = prefab.GetComponentsInChildren<ParticleSystem>(true);
 
