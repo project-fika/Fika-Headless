@@ -56,6 +56,18 @@ public sealed class FikaHeadlessPlugin : BasePlugin
         }
     }
     public bool CanHost { get; internal set; }
+
+    /// <summary>
+    /// If a request from before the menu was back is still recent enough to start
+    /// </summary>
+    private bool HasEarlyRequest
+    {
+        get
+        {
+            return _earlyRequest.HasValue && DateTime.UtcNow - _earlyRequestTime < TimeSpan.FromMinutes(1);
+        }
+    }
+
     public int CurrentRaidCount { get; private set; }
 
     private HeadlessWebSocket _fikaHeadlessWebSocket;
@@ -64,6 +76,8 @@ public sealed class FikaHeadlessPlugin : BasePlugin
     private bool _invalidPluginsFound;
     private int _restartAfterAmountOfRaids;
     private bool _hasVerified;
+    private StartHeadlessRequest? _earlyRequest;
+    private DateTime _earlyRequestTime;
 
     public static ConfigEntry<int> UpdateRate { get; private set; }
     public static ConfigEntry<int> RAMCleanInterval { get; private set; }
@@ -285,7 +299,16 @@ public sealed class FikaHeadlessPlugin : BasePlugin
 
             if (!CanHost)
             {
-                Log.LogError("The headless client was not ready to host yet");
+                if (HasEarlyRequest)
+                {
+                    Log.LogWarning("Not ready to host yet and another raid is already waiting, ignoring the request");
+                    return;
+                }
+
+                // The server offers this client again as soon as the raid has ended, a few seconds before the menu is back
+                Log.LogInfo("Not ready to host yet, the raid is started if the menu is back within a minute");
+                _earlyRequest = request;
+                _earlyRequestTime = DateTime.UtcNow;
                 return;
             }
 
@@ -467,6 +490,8 @@ public sealed class FikaHeadlessPlugin : BasePlugin
                     message,
                     ErrorScreen.EButtonType.OkButton, 10f);
                 Log.LogError(message);
+                CanHost = true;
+                ToggleFramelimit(true);
                 return;
             }
         }
@@ -480,6 +505,8 @@ public sealed class FikaHeadlessPlugin : BasePlugin
                     message,
                     ErrorScreen.EButtonType.OkButton, 10f);
                 Log.LogError(message);
+                CanHost = true;
+                ToggleFramelimit(true);
                 return;
             }
         }
@@ -562,7 +589,28 @@ public sealed class FikaHeadlessPlugin : BasePlugin
         if (_restartAfterAmountOfRaids != 0 && CurrentRaidCount >= _restartAfterAmountOfRaids && !FikaBackendUtils.IsTransit)
         {
             Application.Quit();
+            return;
         }
+
+        if (HasEarlyRequest && !FikaBackendUtils.IsTransit)
+        {
+            // Later requests must not take its place while it waits
+            CanHost = false;
+            _earlyRequestTime = DateTime.UtcNow;
+            _ = StartEarlyRequest(_earlyRequest.Value);
+        }
+    }
+
+    private async Task StartEarlyRequest(StartHeadlessRequest request)
+    {
+        // Same 5 second delay as after startup, to let the game finish with the menu
+        await Task.Delay(TimeSpan.FromSeconds(5));
+        MainThread.Post(() =>
+        {
+            _earlyRequest = null;
+            CanHost = true;
+            OnFikaStartRaid(request);
+        });
     }
 
     public void ToggleFramelimit(bool enabled)
