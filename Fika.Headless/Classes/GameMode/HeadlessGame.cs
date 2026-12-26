@@ -128,6 +128,7 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
     private EDateTime _tarkovDateTime;
     private DateTime _dateTime;
     private float _voipDistance;
+    private bool _stopped;
     private readonly Dictionary<string, DateTime> _factoryTimes = new()
     {
         {
@@ -384,6 +385,12 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
         }
 
         StartCoroutine((GameController as HeadlessGameController).SyncTraps().ToIl2Cpp());
+
+        // Everyone could have left during the countdown, Status is set to Started after that anyway
+        if (!_stopped)
+        {
+            UnseenEngineWork.Skip(true);
+        }
     }
 
     private Task RunMemoryCleanup()
@@ -536,7 +543,7 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
         GameWorld.SpawnLoot(questLoot, true);
     }
 
-    private static Il2CppReferenceArray<PlayerLoopSystem> FindPlayerLoopEntry(PlayerLoopSystem root, string typeName, out int index)
+    internal static Il2CppReferenceArray<PlayerLoopSystem> FindPlayerLoopEntry(PlayerLoopSystem root, string typeName, out int index)
     {
         index = -1;
         foreach (var system in root.subSystemList ?? new Il2CppReferenceArray<PlayerLoopSystem>(0))
@@ -560,7 +567,7 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
         return null;
     }
 
-    private static IntPtr SetPlayerLoopUpdate(Il2CppReferenceArray<PlayerLoopSystem> entries, int index, IntPtr update)
+    internal static IntPtr SetPlayerLoopUpdate(Il2CppReferenceArray<PlayerLoopSystem> entries, int index, IntPtr update)
     {
         var entry = entries[index];
         var previous = entry.updateFunction;
@@ -601,6 +608,8 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
 
     public void Stop(string profileId, ExitStatus exitStatus, string exitName, float delay = 0)
     {
+        _stopped = true;
+        UnseenEngineWork.Skip(false);
         FikaEventDispatcher.DispatchEvent(new FikaGameEndedEvent(GameController.IsServer, exitStatus, exitName));
 
         if (exitStatus < ExitStatus.Transit)
