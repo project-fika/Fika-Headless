@@ -6,11 +6,12 @@ using SPTushonka.Reflection.Patching;
 namespace Fika.Headless.Patches.LoadingPatches;
 
 /// <summary>
-/// Skips purely visual/audio additive sub-scenes (<c>_Light</c>/<c>_Lights</c>, <c>_Culling</c>,
-/// <c>_Grass</c>, <c>_Portals</c>, <c>_Stencil</c>, <c>_Background</c>, <c>_Sound</c>) before
-/// <c>SceneManager.LoadSceneAsync</c> is ever invoked, avoiding disk I/O, deserialization,
-/// and post-load stripping overhead while preserving all gameplay, collider, AI, quest, and
-/// script sub-scenes.
+/// Skips purely visual/audio additive sub-scenes (<c>_Culling</c>, <c>_Grass</c>, <c>_Portals</c>,
+/// <c>_Stencil</c>, <c>_Sound</c>/<c>_Sound_Rework</c>) before <c>SceneManager.LoadSceneAsync</c>
+/// is ever invoked, avoiding disk I/O, deserialization, and post-load stripping overhead.
+/// Deliberately does NOT skip <c>_Light</c>/<c>_Lights</c>, <c>_Background</c>, or <c>_Event_</c>
+/// sub-scenes because BSG places playable doors, car trunks, breakable windows, and ballistic
+/// colliders inside them (their visual assets are stripped post-load by <c>HeadlessSceneStripper</c>).
 /// </summary>
 public sealed class ScenesPreset_ShouldLoadScene_Patch : ModulePatch
 {
@@ -85,15 +86,17 @@ public sealed class ScenesPreset_ShouldLoadScene_Patch : ModulePatch
             span = span.Slice(0, span.Length - unityExt.Length);
         }
 
-        return span.EndsWith("_light", StringComparison.OrdinalIgnoreCase)
-            || span.EndsWith("_lights", StringComparison.OrdinalIgnoreCase)
-            || span.EndsWith("_culling", StringComparison.OrdinalIgnoreCase)
+        // BSG puts breach doors and colliders in *_Event_Culling / *_Event_Sound scenes
+        if (span.Contains("_event_", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return span.EndsWith("_culling", StringComparison.OrdinalIgnoreCase)
             || span.EndsWith("_grass", StringComparison.OrdinalIgnoreCase)
             || span.EndsWith("_portals", StringComparison.OrdinalIgnoreCase)
             || span.EndsWith("_stencil", StringComparison.OrdinalIgnoreCase)
             || span.Contains("_stencil_", StringComparison.OrdinalIgnoreCase)
-            || span.EndsWith("_background", StringComparison.OrdinalIgnoreCase)
-            || span.Contains("_background_", StringComparison.OrdinalIgnoreCase)
             || span.EndsWith("_sound", StringComparison.OrdinalIgnoreCase)
             || span.EndsWith("_sound_rework", StringComparison.OrdinalIgnoreCase);
     }

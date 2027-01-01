@@ -36,3 +36,51 @@ public class WindowBreaker_UpdateToFalling_Transpiler : ModulePatch
         return false;
     }
 }
+
+/// <summary>
+/// Returns broken window pieces to the pool without logging <c>Piece.MeshRenderer is null</c>
+/// when renderers have been stripped on headless.
+/// </summary>
+public sealed class WindowBreakerManager_ReturnToPool_Patch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return typeof(WindowBreakerManager).GetMethod(
+            nameof(WindowBreakerManager.ReturnToPool),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+    }
+
+    [PatchPrefix]
+    public static bool Prefix(WindowBreakerManager __instance, BrokenWindowPiece piece)
+    {
+        if (__instance == null)
+        {
+            return false;
+        }
+
+        if (piece.Transform != null && WindowBreakerManager.Instance != null)
+        {
+            piece.Transform.parent = WindowBreakerManager.Instance.transform;
+            piece.Transform.localScale = Vector3.one;
+        }
+
+        if (piece.MeshRenderer != null)
+        {
+            piece.MeshRenderer.enabled = false;
+            piece.MeshRenderer.sharedMaterial = null;
+        }
+
+        if (piece.MeshFilter != null)
+        {
+            piece.MeshFilter.sharedMesh = null;
+        }
+
+        if (piece.MeshCollider != null)
+        {
+            piece.MeshCollider.sharedMesh = null;
+        }
+
+        __instance._pieces?.Enqueue(piece);
+        return false;
+    }
+}

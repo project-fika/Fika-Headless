@@ -394,7 +394,11 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
         InGameMemoryManagement.Collect(true);
         InGameMemoryManagement.EmptyWorkingSet();
 
-        InGameMemoryManagement.GCEnabled = false;
+        InGameMemoryManagement.GCEnabled = true;
+        if (UnityEngine.Scripting.GarbageCollector.isIncremental)
+        {
+            UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds = 3_000_000UL;
+        }
         Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
         InitializeCameraAndUnloadAssets();
 

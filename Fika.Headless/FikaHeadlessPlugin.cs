@@ -105,6 +105,12 @@ public sealed class FikaHeadlessPlugin : BasePlugin
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = -1;
 
+        GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
+        if (GarbageCollector.isIncremental)
+        {
+            GarbageCollector.incrementalTimeSliceNanoseconds = 3_000_000UL;
+        }
+
         GetHeadlessRestartAfterRaidAmount();
         SetupConfig();
 
@@ -160,9 +166,10 @@ public sealed class FikaHeadlessPlugin : BasePlugin
             _gcCounter -= _gcPoint;
             if (FikaGlobals.IsInRaid)
             {
-                GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
-                GarbageCollector.CollectIncremental(1000000);
-                GarbageCollector.GCMode = GarbageCollector.Mode.Disabled;
+                if (GarbageCollector.GCMode != GarbageCollector.Mode.Enabled)
+                {
+                    GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
+                }
             }
             else if (!FikaBackendUtils.IsTransit)
             {
