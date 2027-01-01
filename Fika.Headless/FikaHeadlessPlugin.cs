@@ -23,6 +23,8 @@ using Fika.Core.UI.Patches.MainMenuUI;
 using Fika.Headless.Classes;
 using Fika.Headless.Patches;
 using Fika.Headless.Patches.DLSS;
+using Fika.Headless.Patches.DestroyGraphics;
+using Fika.Headless.Patches.PlayerLoopSystems;
 using Newtonsoft.Json;
 using SPTushonka.Custom.Patches;
 using SPTushonka.Custom.Utils;
@@ -43,7 +45,7 @@ namespace Fika.Headless;
 [BepInDependency("com.sptushonka.custom", BepInDependency.DependencyFlags.HardDependency)]
 public sealed class FikaHeadlessPlugin : BasePlugin
 {
-    public const string HeadlessVersion = "2.0.0";
+    public const string HeadlessVersion = "2.0.1";
 
     public static FikaHeadlessPlugin Instance { get; private set; }
     public static ManualLogSource FikaHeadlessLogger;
@@ -98,9 +100,13 @@ public sealed class FikaHeadlessPlugin : BasePlugin
 
         FikaHeadlessLogger = Log;
         GraphicsDeviceTypeIcall.Enable(Log);
+        GraphicsSettingsController_SetMipStreaming_Patch.ApplyHeadlessTextureLimits();
 
         GetHeadlessRestartAfterRaidAmount();
         SetupConfig();
+
+        HeadlessSceneStripper.Register();
+        HeadlessPlayerLoopTrimmer.Trim(Log);
 
         _gcPoint = RAMCleanInterval.Value * 60f;
 

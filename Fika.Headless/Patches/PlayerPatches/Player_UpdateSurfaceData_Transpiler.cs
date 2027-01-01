@@ -1,23 +1,24 @@
 ﻿using EFT;
 using SPTushonka.Reflection.Patching;
-using HarmonyLib;
-using System.Collections.Generic;
 using System.Reflection;
-using System.Reflection.Emit;
 
 namespace Fika.Headless.Patches.PlayerPatches;
 
-internal class Player_UpdateSurfaceData_Transpiler : ModulePatch
+/// <summary>
+/// Skips movement surface audio raycasts on headless clients.
+/// Targets <see cref="Player.CheckSurface"/> because <see cref="Player.UpdateSurfaceData"/> is inlined into it.
+/// </summary>
+internal sealed class Player_UpdateSurfaceData_Transpiler : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(Player)
-            .GetMethod(nameof(Player.UpdateSurfaceData));
+        return typeof(Player).GetMethod(nameof(Player.CheckSurface));
     }
 
     [PatchPrefix]
-    public static bool Prefix()
+    public static bool Prefix(ref bool __result)
     {
+        __result = false;
         return false;
     }
 }

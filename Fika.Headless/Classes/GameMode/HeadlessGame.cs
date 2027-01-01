@@ -405,6 +405,11 @@ public class HeadlessGame : AbstractGame, IFikaGame, IClientHearingTable
     {
         CameraManager.Instance.SetCameraFromSettings(Singleton<LevelSettings>.Instance);
         CameraManager.Instance.IsActive = true;
+        if (CameraManager.Instance.Camera != null)
+        {
+            CameraManager.Instance.Camera.cullingMask = 0;
+            CameraManager.Instance.Camera.useOcclusionCulling = false;
+        }
 
         var instance = PerfectCullingAdaptiveGrid.Instance;
         if (instance != null)
