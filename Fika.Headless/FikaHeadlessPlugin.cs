@@ -45,7 +45,7 @@ namespace Fika.Headless;
 [BepInDependency("com.sptushonka.custom", BepInDependency.DependencyFlags.HardDependency)]
 public sealed class FikaHeadlessPlugin : BasePlugin
 {
-    public const string HeadlessVersion = "2.0.1";
+    public const string HeadlessVersion = "2.1.0";
 
     public static FikaHeadlessPlugin Instance { get; private set; }
     public static ManualLogSource FikaHeadlessLogger;
