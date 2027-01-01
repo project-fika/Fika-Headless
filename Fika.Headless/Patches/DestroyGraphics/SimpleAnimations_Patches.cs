@@ -28,6 +28,7 @@ public sealed class AssetsEnvironment_CreateEasyAssets_Patch : ModulePatch
     private const string AudioStartMissionPrefix = "assets/content/audio/startmission/";
     private const string PocketMapPrefix = "assets/content/pocketmap/";
     private const string TraderLipSyncBundle = "assets/scripts/traderlipsyncscriptableobject.bundle";
+    private const string HandsPrefix = "assets/content/hands/";
 
 #if DEBUG
     private static readonly HashSet<string> _excludedBundles = new(StringComparer.OrdinalIgnoreCase);
@@ -58,6 +59,7 @@ public sealed class AssetsEnvironment_CreateEasyAssets_Patch : ModulePatch
 #endif
 
         ApplySimpleCharacterControllers();
+        StripFirstPersonHandsPreload();
         shouldExclude = (Il2CppSystem.Func<string, bool>)ShouldExcludeBundle;
 #if DEBUG
         FikaHeadlessPlugin.FikaHeadlessLogger?.LogInfo("[SimpleAnim] Enabled headless simple animations and bundle exclusion filter.");
@@ -147,9 +149,11 @@ public sealed class AssetsEnvironment_CreateEasyAssets_Patch : ModulePatch
             return true;
         }
 
-        // Exclude 2D UI pocket map tiles (~593 MB) and 3D trader lip-sync data (~2.16 GB).
+        // Exclude 2D UI pocket map tiles (~593 MB), 3D trader lip-sync data (~2.16 GB),
+        // and first-person hands/watch dependency bundles (~2.44 GB on disk).
         if (bundlePath.StartsWith(PocketMapPrefix, StringComparison.OrdinalIgnoreCase)
-            || bundlePath.Equals(TraderLipSyncBundle, StringComparison.OrdinalIgnoreCase))
+            || bundlePath.Equals(TraderLipSyncBundle, StringComparison.OrdinalIgnoreCase)
+            || bundlePath.StartsWith(HandsPrefix, StringComparison.OrdinalIgnoreCase))
         {
 #if DEBUG
             if (_excludedBundles.Add(bundlePath))
@@ -204,6 +208,47 @@ public sealed class AssetsEnvironment_CreateEasyAssets_Patch : ModulePatch
 
         key.rcid = rcid;
         return 1;
+    }
+
+    private static void StripFirstPersonHandsPreload()
+    {
+        var preload = InGameBundles.ADDITIONAL_BUNDLES_TO_PRELOAD;
+        if (preload == null || preload.Length == 0)
+        {
+            return;
+        }
+
+        int keepCount = 0;
+        for (int i = 0; i < preload.Length; i++)
+        {
+            string entry = preload[i];
+            if (string.IsNullOrEmpty(entry) || !entry.StartsWith(HandsPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                keepCount++;
+            }
+        }
+
+        if (keepCount == preload.Length)
+        {
+            return;
+        }
+
+        var filtered = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(keepCount);
+        int idx = 0;
+        for (int i = 0; i < preload.Length; i++)
+        {
+            string entry = preload[i];
+            if (string.IsNullOrEmpty(entry) || !entry.StartsWith(HandsPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                filtered[idx++] = entry;
+            }
+        }
+
+        InGameBundles.ADDITIONAL_BUNDLES_TO_PRELOAD = filtered;
+#if DEBUG
+        FikaHeadlessPlugin.FikaHeadlessLogger?.LogInfo(
+            $"[SimpleAnim] Stripped {preload.Length - keepCount} first-person hands bundle(s) from ADDITIONAL_BUNDLES_TO_PRELOAD.");
+#endif
     }
 }
 

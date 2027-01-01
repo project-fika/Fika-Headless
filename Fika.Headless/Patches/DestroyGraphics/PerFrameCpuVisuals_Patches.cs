@@ -263,3 +263,35 @@ public sealed class WeaponOverHeatSystem_LateUpdate_Patch : ModulePatch
         return false;
     }
 }
+
+public sealed class WeaponPrefab_ManualUpdate_Patch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return typeof(WeaponPrefab).GetMethod(
+            nameof(WeaponPrefab.ManualUpdate),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+    }
+
+    [PatchPrefix]
+    public static bool Prefix()
+    {
+        return false;
+    }
+}
+
+public sealed class WeaponPrefab_InitHotObjects_Patch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return typeof(WeaponPrefab).GetMethod(
+            nameof(WeaponPrefab.InitHotObjects),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+    }
+
+    [PatchPrefix]
+    public static bool Prefix()
+    {
+        return false;
+    }
+}
