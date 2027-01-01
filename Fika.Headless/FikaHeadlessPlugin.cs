@@ -102,6 +102,9 @@ public sealed class FikaHeadlessPlugin : BasePlugin
         GraphicsDeviceTypeIcall.Enable(Log);
         GraphicsSettingsController_SetMipStreaming_Patch.ApplyHeadlessTextureLimits();
 
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = -1;
+
         GetHeadlessRestartAfterRaidAmount();
         SetupConfig();
 
@@ -306,7 +309,7 @@ public sealed class FikaHeadlessPlugin : BasePlugin
 
             Log.LogInfo($"Starting on location {location.Name}");
             CanHost = false;
-            ToggleFramelimit(false);
+            SetLoadingFramelimit();
             _ = BeginFikaStartRaid(request, session, tarkovApplication);
         }
         catch (Exception ex)
@@ -370,6 +373,11 @@ public sealed class FikaHeadlessPlugin : BasePlugin
         if (!_invalidPluginsFound)
         {
             _fikaHeadlessWebSocket.Connect();
+        }
+
+        if (CanHost && !FikaBackendUtils.IsTransit)
+        {
+            ToggleFramelimit(true);
         }
     }
 
@@ -498,7 +506,7 @@ public sealed class FikaHeadlessPlugin : BasePlugin
         {
             tarkovApplication.CurrentRaidNum++;
             tarkovApplication.CurrentTotalRaidNum++;
-            Singleton<JobScheduler>.Instance.SetForceMode(true);
+            Singleton<JobScheduler>.Instance.SetForceMode(true, 10f);
             Log.LogInfo($"Starting raid on {raidSettings.SelectedLocation.Name.Localized()}");
             _ = WaitForPlayersToConnect();
             await tarkovApplication.LocalGameMatching(raidSettings.TimeAndWeatherSettings);
@@ -524,7 +532,11 @@ public sealed class FikaHeadlessPlugin : BasePlugin
             Application.Quit(1);
             //tarkovApplication.method_39("Local game matching", ex);
         }
-        Singleton<JobScheduler>.Instance.SetForceMode(false);
+        finally
+        {
+            Singleton<JobScheduler>.Instance.SetForceMode(false);
+            ToggleFramelimit(false);
+        }
     }
 
     private async Task WaitForPlayersToConnect()
@@ -540,7 +552,7 @@ public sealed class FikaHeadlessPlugin : BasePlugin
 
     public void OnReady()
     {
-        if (!FikaBackendUtils.IsTransit)
+        if (_hasVerified && !FikaBackendUtils.IsTransit)
         {
             ToggleFramelimit(true);
         }
@@ -562,6 +574,17 @@ public sealed class FikaHeadlessPlugin : BasePlugin
         {
             Application.Quit();
         }
+    }
+
+    public void SetLoadingFramelimit()
+    {
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = -1;
+        if (Singleton<JobScheduler>.Instantiated)
+        {
+            Singleton<JobScheduler>.Instance.SetTargetFrameRate(10);
+        }
+        Log.LogInfo("Uncapped frame limiter for raid loading");
     }
 
     public void ToggleFramelimit(bool enabled)
