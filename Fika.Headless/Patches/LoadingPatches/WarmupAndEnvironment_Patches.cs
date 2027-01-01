@@ -1,3 +1,4 @@
+using EFT;
 using EFT.UI;
 using SPTushonka.Reflection.Patching;
 using System.Reflection;
@@ -72,6 +73,45 @@ public sealed class StreamingVideoPlayer_Play_Patch : ModulePatch
     protected override MethodBase GetTargetMethod()
     {
         return typeof(StreamingVideoPlayer).GetMethod(nameof(StreamingVideoPlayer.Play));
+    }
+
+    [PatchPrefix]
+    public static bool Prefix()
+    {
+        return false;
+    }
+}
+
+/// <summary>
+/// Skips menu ambient environment audio synchronization on headless.
+/// </summary>
+public sealed class EnvironmentUI_SyncMenuEnvironmentAudio_Patch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return typeof(EnvironmentUI).GetMethod(
+            nameof(EnvironmentUI.SyncMenuEnvironmentAudio),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+    }
+
+    [PatchPrefix]
+    public static bool Prefix()
+    {
+        return false;
+    }
+}
+
+/// <summary>
+/// Guarantees the 3D Hideout map is never preloaded on startup, even before
+/// <c>SettingsPatch</c> forces <c>EnableHideoutPreload = false</c>.
+/// </summary>
+public sealed class HideoutController_StartLoadHideoutMap_Patch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return typeof(TarkovApplication.HideoutController).GetMethod(
+            nameof(TarkovApplication.HideoutController.StartLoadHideoutMap),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
     }
 
     [PatchPrefix]

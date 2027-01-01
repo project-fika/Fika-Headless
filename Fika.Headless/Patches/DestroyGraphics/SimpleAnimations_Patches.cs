@@ -20,12 +20,22 @@ public sealed class AssetsEnvironment_CreateEasyAssets_Patch : ModulePatch
 {
     private const string WeaponsPrefix = "assets/content/weapons/";
     private const string ClientAssetsSuffix = "/client_assets.bundle";
+    private const string AudioVoicePrefix = "assets/content/audio/voice/";
+    private const string AudioPhrasesPrefix = "assets/content/audio/phrases/";
+    private const string AudioBanksPrefix = "assets/content/audio/banks/";
+    private const string AudioWeaponsPrefix = "assets/content/audio/weapons/";
+    private const string AudioIntroPrefix = "assets/content/audio/intro/";
+    private const string AudioStartMissionPrefix = "assets/content/audio/startmission/";
+    private const string PocketMapPrefix = "assets/content/pocketmap/";
+    private const string TraderLipSyncBundle = "assets/scripts/traderlipsyncscriptableobject.bundle";
 
 #if DEBUG
     private static readonly HashSet<string> _excludedBundles = new(StringComparer.OrdinalIgnoreCase);
     private static int _excludedCharacterAnimCount;
     private static int _excludedSpiritCount;
     private static int _excludedWeaponClientAssetsCount;
+    private static int _excludedAudioCount;
+    private static int _excludedMiscVisualCount;
     private static bool _loggedExclusionSummary;
 #endif
 
@@ -42,6 +52,8 @@ public sealed class AssetsEnvironment_CreateEasyAssets_Patch : ModulePatch
         _excludedCharacterAnimCount = 0;
         _excludedSpiritCount = 0;
         _excludedWeaponClientAssetsCount = 0;
+        _excludedAudioCount = 0;
+        _excludedMiscVisualCount = 0;
         _loggedExclusionSummary = false;
 #endif
 
@@ -63,7 +75,8 @@ public sealed class AssetsEnvironment_CreateEasyAssets_Patch : ModulePatch
         _loggedExclusionSummary = true;
         FikaHeadlessPlugin.FikaHeadlessLogger?.LogInfo(
             $"[SimpleAnim] Excluded {_excludedBundles.Count} unique bundle(s) from EasyAssets " +
-            $"(character_animations: {_excludedCharacterAnimCount}, weapon client_assets: {_excludedWeaponClientAssetsCount}, spirit: {_excludedSpiritCount}).");
+            $"(character_animations: {_excludedCharacterAnimCount}, weapon client_assets: {_excludedWeaponClientAssetsCount}, " +
+            $"spirit: {_excludedSpiritCount}, audio: {_excludedAudioCount}, pocketmap/lipsync: {_excludedMiscVisualCount}).");
     }
 #endif
 
@@ -110,6 +123,38 @@ public sealed class AssetsEnvironment_CreateEasyAssets_Patch : ModulePatch
             if (_excludedBundles.Add(bundlePath))
             {
                 _excludedWeaponClientAssetsCount++;
+            }
+#endif
+            return true;
+        }
+
+        // Exclude pure audio clip dependency bundles (voice, phrases, sound banks, weapon clips, intro/startmission).
+        // TagBank/SoundBank metadata (NetId, ClipLength) lives in the parent prefab/bank bundles so bot voice
+        // triggers and SoundBank lookups remain intact without decompressing ~2.1 GB of AudioClips.
+        if (bundlePath.StartsWith(AudioVoicePrefix, StringComparison.OrdinalIgnoreCase)
+            || bundlePath.StartsWith(AudioPhrasesPrefix, StringComparison.OrdinalIgnoreCase)
+            || bundlePath.StartsWith(AudioBanksPrefix, StringComparison.OrdinalIgnoreCase)
+            || bundlePath.StartsWith(AudioWeaponsPrefix, StringComparison.OrdinalIgnoreCase)
+            || bundlePath.StartsWith(AudioIntroPrefix, StringComparison.OrdinalIgnoreCase)
+            || bundlePath.StartsWith(AudioStartMissionPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+#if DEBUG
+            if (_excludedBundles.Add(bundlePath))
+            {
+                _excludedAudioCount++;
+            }
+#endif
+            return true;
+        }
+
+        // Exclude 2D UI pocket map tiles (~593 MB) and 3D trader lip-sync data (~2.16 GB).
+        if (bundlePath.StartsWith(PocketMapPrefix, StringComparison.OrdinalIgnoreCase)
+            || bundlePath.Equals(TraderLipSyncBundle, StringComparison.OrdinalIgnoreCase))
+        {
+#if DEBUG
+            if (_excludedBundles.Add(bundlePath))
+            {
+                _excludedMiscVisualCount++;
             }
 #endif
             return true;

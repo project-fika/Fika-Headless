@@ -13,10 +13,50 @@ public static class HeadlessPlayerLoopTrimmer
 {
     private static readonly HashSet<string> _disabledSubsystems = new(StringComparer.Ordinal)
     {
+        // FixedUpdate: audio, 2D physics, cloth, XR, debug lines
+        "AudioFixedUpdate",
+        "PhysicsCore2DFixedUpdate",
+        "Physics2DFixedUpdate",
+        "PhysicsClothFixedUpdate",
+        "XRFixedUpdate",
+        "ClearLines",
+
+        // PreLateUpdate: 2D physics, particles, accessibility, UIElements
+        "PhysicsCore2DLateUpdate",
+        "Physics2DLateUpdate",
+        "ParticleSystemBeginUpdateAll",
+        "AccessibilityUpdate",
+        "UIElementsUpdatePanels",
+
+        // PostLateUpdate: audio, video, VFX, particles, GI, renderers, XR, cloth, UIElements/canvas geometry
+        "UpdateAudio",
         "UpdateVideo",
+        "UpdateVideoTextures",
         "DirectorUpdate",
+        "DirectorRenderImage",
         "VFXUpdate",
-        "ParticleSystemUpdate"
+        "ParticleSystemUpdate",
+        "ParticleSystemEndUpdateAll",
+        "UpdateSubstance",
+        "UpdateCustomRenderTextures",
+        "XRPostLateUpdate",
+        "XRPostPresent",
+        "XRPreEndFrame",
+        "UpdateAllRenderers",
+        "UpdateLightProbeProxyVolumes",
+        "EnlightenRuntimeUpdate",
+        "RenderAs2DUpdate",
+        "SortingGroupsUpdate",
+        "PlayerEmitCanvasGeometry",
+        "UIElementsRepaintPanels",
+        "UIElementsRenderBatchModeOffscreen",
+        "AccessibilityLateUpdate",
+        "ClearImmediateRenderers",
+        "GraphicsStateCollectionWarmup",
+        "GraphicsWarmupPreloadedShaders",
+        "PhysicsSkinnedClothBeginUpdate",
+        "PhysicsSkinnedClothFinishUpdate",
+        "UpdateCaptureScreenshot"
     };
 
     public static void Trim(ManualLogSource logger)
